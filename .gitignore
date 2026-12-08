@@ -1,4 +1,4 @@
-﻿
+
 # --- added by init-backup.ps1 ---
 # --- secrets and environment ---
 .env
@@ -38,3 +38,15 @@ Desktop.ini
 *.tmp
 *.log
 ~$*
+
+# Local DS-SOD inputs and outputs
+/sam2_repo/
+/ORSSD/
+/EORSSD/
+/ORSI-4199/
+/runs/
+/ds_sod/banks/
+/ds_sod/runs/
+*.pt
+*.pth
+*.safetensors

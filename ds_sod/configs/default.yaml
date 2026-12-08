@@ -1,0 +1,78 @@
+# DS-SOD 全局配置
+# 数据集路径（相对项目根或绝对路径）
+data:
+  ORSSD:
+    train_img: "ORSSD/Image-train"
+    train_gt:  "ORSSD/GT-train"
+    test_img:  "ORSSD/Image-test"
+    test_gt:   "ORSSD/GT-test"
+    test_orig_count: 200
+  EORSSD:
+    train_img: "EORSSD/train-images"
+    train_gt:  "EORSSD/train-labels"
+    test_img:  "EORSSD/test-images"
+    test_gt:   "EORSSD/test-labels"
+  ORSI4199:
+    train_img: "ORSI-4199/Image-train"
+    train_gt:  "ORSI-4199/GT-train"
+    test_img:  "ORSI-4199/Image-test"
+    test_gt:   "ORSI-4199/GT-test"
+
+train:
+  batchsize: 8
+  trainsize: 352
+  testsize: 352
+  epochs: 45          # GeleNet 官方循环 range(1,45) → 实际训练 44 个 epoch
+  lr: 0.0001
+  decay_rate: 0.1
+  decay_epoch: 30
+  clip: 0.5
+  num_workers: 6
+  amp: true           # bf16 混合精度（RTX 4060 Ada 支持）
+  seed: 42
+
+semrm_train:
+  epochs: 30
+  lr: 0.0001
+  batchsize: 8
+
+text_encoder:
+  name: "openai/clip-vit-base-patch32"
+  dim: 512
+  freeze: true
+
+banks:
+  prior: "ds_sod/banks/prior_bank.json"
+  diag:  "ds_sod/banks/diag_bank.json"
+  embed_cache: "ds_sod/banks/embed_cache"
+
+runs: "ds_sod/runs"
+results: "experiments/results"
+figures: "experiments/figures"
+
+# DS-SOD v2 冻结参数（V0-5，试点 50 张四轮迭代 + GT 校准，2026-09）
+mllm:
+  model: "deepseek-v4-flash-vision-exp"
+  temperature: 0
+  detail: "high"
+  max_tokens: 16000            # 思考模式消耗输出预算（1200 时 Pass2 解析率仅 24%）
+  system: "SYSTEM_V2"          # llm.py 常量：禁止逐步推理（思考 token -31%）
+  template_version: "v1.5"     # PROMPTGEN/MASKGEN v1.5 + SELFCHECK v2
+  coord_space: 1000            # [0,1000] 归一化坐标协议
+  max_instances: 5
+  min_vertices: 3
+  max_vertices: 40             # v1.5：24→40（0291 蜿蜒河流 24 顶点画不细）
+  max_instance_area: 0.85      # 单实例面积守卫（ORSSD GT 面积实测最大 0.779）
+  max_map_coverage: 0.85       # 并集覆盖守卫（0462 滑行道+农田并集 0.96）
+  point_sigma: 10
+  overlay_alpha: 0.5           # SelfCheck 灰底红显（彩色遥感图上红显不醒目）
+  overlay_gray: true
+  zoom_expand: 0.2             # zoom-in 裁剪外扩比例
+  zoom_scale: 2.0              # 局部放大倍数
+  zoom_skip_area: 0.6          # 实例 bbox 面积超此比例跳过 zoom（全图型实例无效）
+  zoom_in_default: false       # V0-6 决策：ΔIoU +1.11% < 1.5% 门限 → zoom 仅作消融变体
+  retries: 3
+  workers: 5
+  interval_s: 0.2
+  dev_seed: 42
+  dev_n: 50

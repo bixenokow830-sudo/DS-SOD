@@ -1,0 +1,7 @@
+numpy
+Pillow
+opencv-python-headless
+PyYAML
+scipy
+openai
+transformers
