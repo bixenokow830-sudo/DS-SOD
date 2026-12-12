@@ -2,7 +2,9 @@
 
 **Adapting SAM2 to Image-Matched MLLM Box Groups for Optical Remote Sensing Salient Object Detection**
 
-[Release and weights](https://github.com/bixenokow830-sudo/DS-SOD/releases/tag/guarded-v1) · [Eight metrics](reproduction/Table6_Verified.csv) · [Training experiments](TRAINING.md) · [中文复现说明](README.zh-CN.md)
+[Paper (IEEEtran PDF)](paper/DS-SOD_IEEEtran_English.pdf) · [Model weights](https://github.com/bixenokow830-sudo/DS-SOD/releases/tag/guarded-v1) · [Reproduction guide](#check-the-archived-scores) · [中文复现说明](README.zh-CN.md)
+
+[Eight metrics](reproduction/Table6_Verified.csv) · [Training and ablations](TRAINING.md)
 
 During fine-tuning, DS-SOD can replace a simulated prompt group with the MLLM box group for the same image. Pixel masks supervise the model. At inference, SAM2.1 and a dense saliency branch predict four views. Lightweight gates use the aligned maps and branch responses to select bounded corrections.
 
