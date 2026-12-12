@@ -14,7 +14,7 @@ from holdout_validation import DATASETS, ROOT, save_json
 from predict_hybrid import box_to_pixels, load_predictor, point_to_pixels, soft_from_logits
 
 sys.path.insert(0, str(ROOT / "ds_sod"))
-from metrics import cal_mae, cal_smeasure
+from eval.metrics import cal_mae, cal_smeasure
 
 
 def read(path, mode):

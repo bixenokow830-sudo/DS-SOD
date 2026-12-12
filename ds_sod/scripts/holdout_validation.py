@@ -104,7 +104,7 @@ def prepare(run, bank_path, exclude_dev=()):
 
 def evaluate(run, adapter, tag, model="base_plus", sam_checkpoint=None):
     sys.path.insert(0, str(ROOT / "ds_sod"))
-    from metrics import cal_mae, cal_smeasure
+    from eval.metrics import cal_mae, cal_smeasure
 
     rows = json.loads((run / "manifest.json").read_text(encoding="utf-8"))["records"]
     result = {}

@@ -1,0 +1,66 @@
+{
+  "models": {
+    "ensemble": {
+      "fps": 1.6859084918231289,
+      "seconds": 14.2356480890885,
+      "network_params": 80937172,
+      "gate_coefficients": 1110,
+      "params_M": 80.938282,
+      "counted_GFLOPs": 2679.852609536,
+      "flop_samples": [
+        2679.852609536,
+        2679.852609536,
+        2679.852609536,
+        2679.852609536
+      ]
+    },
+    "guarded": {
+      "fps": 1.6793847081793754,
+      "seconds": 14.290948275942355,
+      "network_params": 80937172,
+      "gate_coefficients": 24990,
+      "params_M": 80.962162,
+      "counted_GFLOPs": 2679.852609536,
+      "flop_samples": [
+        2679.852609536,
+        2679.852609536,
+        2679.852609536,
+        2679.852609536
+      ]
+    }
+  },
+  "gpu": "NVIDIA GeForce RTX 3090",
+  "torch": "2.10.0+cu128",
+  "sample_ids": [
+    "EORSSD/0004.jpg",
+    "ORSSD/0004.jpg",
+    "EORSSD/0005.jpg",
+    "ORSSD/0005.jpg",
+    "EORSSD/0006.jpg",
+    "ORSSD/0006.jpg",
+    "EORSSD/0007.jpg",
+    "ORSSD/0007.jpg",
+    "EORSSD/0008.jpg",
+    "ORSSD/0008.jpg",
+    "EORSSD/0012.jpg",
+    "ORSSD/0012.jpg",
+    "EORSSD/0013.jpg",
+    "ORSSD/0013.jpg",
+    "EORSSD/0014.jpg",
+    "ORSSD/0014.jpg",
+    "EORSSD/0015.jpg",
+    "ORSSD/0015.jpg",
+    "EORSSD/0016.jpg",
+    "ORSSD/0016.jpg",
+    "EORSSD/0020.jpg",
+    "ORSSD/0020.jpg",
+    "EORSSD/0021.jpg",
+    "ORSSD/0021.jpg"
+  ],
+  "flop_ids": [
+    "EORSSD/0004.jpg",
+    "ORSSD/0004.jpg",
+    "EORSSD/0005.jpg",
+    "ORSSD/0005.jpg"
+  ]
+}

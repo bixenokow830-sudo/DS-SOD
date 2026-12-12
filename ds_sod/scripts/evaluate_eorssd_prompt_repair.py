@@ -18,7 +18,7 @@ from predict_hybrid import box_to_pixels, load_predictor
 from train_coarse_saliency_head import CoarseHead, image_features
 
 sys.path.insert(0, str(ROOT / "ds_sod"))
-from metrics import cal_mae, cal_smeasure
+from eval.metrics import cal_mae, cal_smeasure
 
 VIEWS = ((False, False), (True, False), (False, True), (True, True))
 

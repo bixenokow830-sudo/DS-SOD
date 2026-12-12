@@ -19,7 +19,7 @@ from predict_hybrid import load_predictor
 from train_backbone_stage import collect_pairs_from_manifest
 
 sys.path.insert(0, str(ROOT / "ds_sod"))
-from metrics import cal_mae, cal_smeasure
+from eval.metrics import cal_mae, cal_smeasure
 
 FUSION_THRESHOLD = .70
 MIN_COMPONENT_SUPPORT = .10

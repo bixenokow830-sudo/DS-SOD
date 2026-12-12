@@ -2,94 +2,75 @@
 
 **Adapting SAM2 to Image-Matched MLLM Box Groups for Optical Remote Sensing Salient Object Detection**
 
-DS-SOD uses a multimodal language model (MLLM) to locate salient objects in optical remote-sensing images and SAM2.1 to produce pixel-level saliency maps. During training, DS-SOD can replace an image's simulated prompt group with the MLLM box group cached for that same image. Ground-truth masks supervise segmentation in both cases.
+[Release and weights](https://github.com/bixenokow830-sudo/DS-SOD/releases/tag/guarded-v1) · [Eight metrics](reproduction/Table6_Verified.csv) · [Training experiments](TRAINING.md) · [中文复现说明](README.zh-CN.md)
 
-## Method
+During fine-tuning, DS-SOD can replace a simulated prompt group with the MLLM box group for the same image. Pixel masks supervise the model. At inference, SAM2.1 and a dense saliency branch predict four views. Lightweight gates use the aligned maps and branch responses to select bounded corrections.
 
-```mermaid
-flowchart LR
-    I[Remote-sensing image] --> A[MLLM identifies salient instances]
-    A --> B[MLLM localizes instances]
-    B --> C[Validated prompt group]
-    I --> D[SAM2.1 image encoder]
-    C --> E[Prompted mask decoder]
-    D --> E
-    D --> F[Dense saliency branch]
-    E --> G[Gated fusion]
-    F --> G
-    G --> H[Four-view aggregation and boundary refinement]
-    H --> J[Saliency map]
-```
+| Official test set | Images | S-measure ↑ | Max F ↑ | Max E ↑ | MAE ↓ |
+|---|---:|---:|---:|---:|---:|
+| ORSSD | 200 | 0.950976 | 0.921840 | 0.982609 | 0.008056 |
+| EORSSD | 600 | 0.936450 | 0.888060 | 0.968753 | 0.007169 |
+| ORSI-4199 | 2,199 | 0.890949 | 0.889743 | 0.955554 | 0.026770 |
 
-## Installation
+The shared **Guarded** configuration achieves a macro-average S-measure of **0.926125**. The published test prompt cache allows inference without API calls.
 
-Use Python 3.10+ and a CUDA-enabled PyTorch installation compatible with [SAM2](https://github.com/facebookresearch/sam2). Run commands from the repository root.
+## Check the archived scores
 
 ```bash
-git clone https://github.com/bixenokow830-sudo/DS-SOD.git
+git clone --branch guarded-v1 https://github.com/bixenokow830-sudo/DS-SOD.git
 cd DS-SOD
+python reproduction/check.py
+```
+
+The standard-library audit checks artifact digests, identifiers and split membership. It recomputes S and MAE from saved per-image scores and recomputes maximum and mean F and E from saved curves.
+
+## Install
+
+Use Linux, Python 3.11 and a CUDA GPU. Validation used RTX 3090, PyTorch 2.10.0+cu128, torchvision 0.25.0+cu128, NumPy 2.4.6 and Pillow 12.3.0. Select PyTorch wheels compatible with your driver.
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install torch==2.10.0 torchvision==0.25.0 --index-url https://download.pytorch.org/whl/cu128
 git clone https://github.com/facebookresearch/sam2.git sam2_repo
-python -m pip install -e ./sam2_repo
+git -C sam2_repo checkout 2b90b9f5ceec907a1c18123530e92e794ad901a4
+SAM2_BUILD_CUDA=0 python -m pip install -e ./sam2_repo
 python -m pip install -r ds_sod/requirements.txt
-(cd sam2_repo/checkpoints && bash download_ckpts.sh)
+mkdir -p sam2_repo/checkpoints
+curl -fL https://dl.fbaipublicfiles.com/segment_anything_2/092824/sam2.1_hiera_base_plus.pt -o sam2_repo/checkpoints/sam2.1_hiera_base_plus.pt
+echo 'a2345aede8715ab1d5d31b4a509fb160c5a4af1970f199d9054ccfb746c004c5  sam2_repo/checkpoints/sam2.1_hiera_base_plus.pt' | sha256sum -c -
+python ds_sod/scripts/download_weights.py
 ```
 
-The default model is SAM2.1 Hiera Base Plus. The [SAM2 checkpoint instructions](https://github.com/facebookresearch/sam2#download-checkpoints) also provide direct downloads.
+The downloader checks both task checkpoints by SHA-256. For a manual download, place averaged.pt and dense_fusion.pt from the release in weights/ and rerun the checker.
 
-## Data and prompt generation
+## Prepare official data
 
-Use the official ORSSD (200 test images), EORSSD (600) and ORSI-4199 (2,199) splits. Set the dataset paths in [default.yaml](ds_sod/configs/default.yaml). The manifest builder expects the directory names and layout shown there, with original training images. The training manifest records image and mask paths relative to the repository root.
+Obtain the datasets from their authors under their terms and retain original filenames, splits and resolutions. [ORSSD](https://li-chongyi.github.io/proj_optical_saliency.html) · [EORSSD](https://github.com/rmcong/DAFNet_TIP20) · [ORSI-4199](https://doi.org/10.1109/TGRS.2021.3101359).
 
-The prompt generator makes two vision API calls per image. Set `DEEPSEEK_API_KEY` in your environment and configure a vision-capable model available to your account in `default.yaml`. To verify the pipeline without API calls, add `--dry_run --limit 2` and use separate output paths.
+```text
+ORSSD/Image-test/        ORSSD/GT-test/
+EORSSD/test-images/      EORSSD/test-labels/
+ORSI-4199/Image-test/    ORSI-4199/GT-test/
+```
+
+Use the paths above relative to the repository root, or pass --root /path/to/data to reproduce.py. ORSI4199 is the internal identifier. Training paths are defined in the [frozen manifest](reproduction/manifest.json). Test annotations are only needed for score verification and evaluation.
+
+## Reproduce predictions and all eight metrics
 
 ```bash
-mkdir -p ds_sod/banks
-python ds_sod/scripts/build_mask_bank.py --train --out ds_sod/banks/mask_bank_train.json --progress ds_sod/banks/train_progress.json
-python ds_sod/scripts/bank_to_prompts.py --source ds_sod/banks/mask_bank_train.json --out ds_sod/banks/sam2_prompts_train.json
+export CUDA_VISIBLE_DEVICES=0
+python ds_sod/scripts/reproduce.py --limit 2 --verify --out runs/smoke
+python ds_sod/scripts/reproduce.py --out runs/guarded
+python ds_sod/scripts/evaluate_maps.py --predictions runs/guarded/ORSSD --ground-truth ORSSD/GT-test
+python ds_sod/scripts/evaluate_maps.py --predictions runs/guarded/EORSSD --ground-truth EORSSD/test-labels
+python ds_sod/scripts/evaluate_maps.py --predictions runs/guarded/ORSI4199 --ground-truth ORSI-4199/GT-test
 ```
 
-The generator's `--train` mode adds the training images to the default test images. The manifest and statistics commands below select training records explicitly. To generate a test-only prompt bank:
+Use a new output directory for each run. To run one dataset, add --dataset EORSSD. To evaluate the earlier ensemble, use --method ensemble and a separate output directory. Strict verification compares Guarded S and MAE at a tolerance of 1e-10. Numeric differences across GPU or library versions may stop strict verification. For an independent evaluation, export without --verify and compare the resulting metrics.
 
-```bash
-python ds_sod/scripts/build_mask_bank.py --out ds_sod/banks/mask_bank_test.json --progress ds_sod/banks/test_progress.json
-python ds_sod/scripts/bank_to_prompts.py --source ds_sod/banks/mask_bank_test.json --out ds_sod/banks/sam2_prompts.json
-```
+The evaluator uses paired grayscale PNGs. It scans 256 thresholds and averages image-level curves before taking maxima, following the MCCNet evaluation protocol. [Reference metrics](reproduction/Table6_Verified.csv) · [MCCNet toolkit](https://github.com/MathLee/MatlabEvaluationTools).
 
-## Training
+The release checks covered all 2,999 archived records, six GPU predictions with strict score verification, and one EORSSD optimization step. Consult the training guide for the training configurations and artifact coverage. Historic drafts in paper/ and output/ predate this release.
 
-1. Build the train/dev manifest and estimate the box error distribution from its training split.
-2. Fine-tune SAM2.1 with mask supervision. Vary `--mllm_mix_ratio` across 0, 0.5, and 1 to compare simulated groups, mixed groups, and maximum use of available image-matched MLLM groups. The trainer falls back to simulated prompts when a usable MLLM group is unavailable.
-3. See [the dense branch and fusion training code](ds_sod/scripts/train_eorssd_dense_fusion.py) for the multiscale saliency head and pixelwise gate. That experiment entry point expects prepared run artifacts.
-
-```bash
-python ds_sod/scripts/holdout_validation.py prepare --run runs/split --bank ds_sod/banks/sam2_prompts_train.json
-python ds_sod/scripts/extract_prompt_stats.py --bank ds_sod/banks/sam2_prompts_train.json --manifest runs/split/manifest.json --manifest_split train --out ds_sod/banks/prompt_stats.json
-mkdir -p runs/mixed
-python ds_sod/scripts/train_backbone_stage.py --manifest runs/split/manifest.json --manifest_split train --manifest_datasets EORSSD --prompt_src real --prompt_stats ds_sod/banks/prompt_stats.json --mllm_bank ds_sod/banks/sam2_prompts_train.json --mllm_mix_ratio 0.5 --encoder_stages 1 --cand_rule score --loss bce_iou --n_pos 1 --n_neg 2 --epochs 8 --lr 0.00003 --encoder_lr 0.000003 --max_updates 600 --seed 42 --out runs/mixed/adapter.pt
-```
-
-This command illustrates a matched-group training run. Replaying the paper's exact experiment requires its frozen split, initial adapter, prompt bank, and fusion weights.
-
-## Inference and evaluation
-
-Supply a dataset's image directory, its cached prompt bank, your trained SAM2 adapter and the dense fusion checkpoint. Inference writes 8-bit grayscale saliency maps and uses no API calls.
-
-```bash
-python ds_sod/scripts/predict_four_views.py --dataset EORSSD --images EORSSD/test-images --prompts ds_sod/banks/sam2_prompts.json --adapter runs/mixed/adapter.pt --fusion path/to/dense_fusion.pt --out runs/maps
-python ds_sod/scripts/evaluate_maps.py --predictions runs/maps --ground-truth EORSSD/test-labels
-```
-
-The evaluation command expects matching grayscale PNG filenames and spatial sizes. It reports Sα, MAE, and the maxima of the dataset-level F and E threshold curves. The F and E protocol follows the [MCCNet authors' evaluation toolkit](https://github.com/MathLee/MatlabEvaluationTools). The evaluator also works independently on saved maps with NumPy and Pillow.
-
-## Code and artifacts
-
-| Component | Entry point |
-|---|---|
-| Prompt generation | [build_mask_bank.py](ds_sod/scripts/build_mask_bank.py) |
-| Matched-group SAM2.1 fine-tuning | [train_backbone_stage.py](ds_sod/scripts/train_backbone_stage.py) |
-| Dense saliency and gate training | [train_eorssd_dense_fusion.py](ds_sod/scripts/train_eorssd_dense_fusion.py) |
-| Four-view inference | [predict_four_views.py](ds_sod/scripts/predict_four_views.py) |
-| Evaluation from saved maps | [evaluate_maps.py](ds_sod/scripts/evaluate_maps.py) |
-| Archived manuscripts and experimental artifacts | [paper/](paper/) |
-
-Datasets, cached prompts, and project-specific checkpoints are external inputs for this code release. The bundled metric implementation includes the [PySODMetrics license](ds_sod/eval/LICENSE-PySODMetrics.txt).
+SAM2 follows its upstream terms. The metric implementation includes the upstream PySODMetrics license. Please cite the corresponding paper and record the release tag and commit when reporting results. [SAM2](https://github.com/facebookresearch/sam2) · [PySODMetrics license](ds_sod/eval/LICENSE-PySODMetrics.txt).

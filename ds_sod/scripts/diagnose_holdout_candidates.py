@@ -12,7 +12,7 @@ from holdout_validation import METHODS, ROOT, SEEDS, save_json
 from predict_hybrid import box_to_pixels, load_predictor, point_to_pixels, soft_from_logits
 
 sys.path.insert(0, str(ROOT / "ds_sod"))
-from metrics import cal_smeasure
+from eval.metrics import cal_smeasure
 
 
 def union_map(masks, shape):
