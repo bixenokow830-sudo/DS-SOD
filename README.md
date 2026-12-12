@@ -71,6 +71,6 @@ Use a new output directory for each run. To run one dataset, add --dataset EORSS
 
 The evaluator uses paired grayscale PNGs. It scans 256 thresholds and averages image-level curves before taking maxima, following the MCCNet evaluation protocol. [Reference metrics](reproduction/Table6_Verified.csv) · [MCCNet toolkit](https://github.com/MathLee/MatlabEvaluationTools).
 
-The release checks covered all 2,999 archived records, six GPU predictions with strict score verification, and one EORSSD optimization step. Consult the training guide for the training configurations and artifact coverage. Historic drafts in paper/ and output/ predate this release.
+The release audit verified all 2,999 archived records. We reran all 200 ORSSD images with strict verification and reproduced all eight metrics. Earlier GPU smoke tests covered two images per dataset and one EORSSD optimization step. See the training guide for artifact coverage. Earlier manuscripts, experiment notes, and PDF exports are in the [experimental workspace archive](archive/experimental-workspace/).
 
 SAM2 follows its upstream terms. The metric implementation includes the upstream PySODMetrics license. Please cite the corresponding paper and record the release tag and commit when reporting results. [SAM2](https://github.com/facebookresearch/sam2) · [PySODMetrics license](ds_sod/eval/LICENSE-PySODMetrics.txt).
