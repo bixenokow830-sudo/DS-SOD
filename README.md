@@ -2,7 +2,9 @@
 
 **Adapting SAM2 to Image-Matched MLLM Box Groups for Optical Remote Sensing Salient Object Detection**
 
-[Paper (IEEEtran PDF)](paper/DS-SOD_IEEEtran_English.pdf) · [Model weights](https://github.com/bixenokow830-sudo/DS-SOD/releases/tag/guarded-v1) · [Reproduction guide](#check-the-archived-scores) · [中文复现说明](README.zh-CN.md)
+[导师审阅入口](docs/REVIEW.zh-CN.md) · [中文审阅稿 PDF](paper/DS-SOD_Chinese_Review.pdf) · [English IEEEtran PDF](paper/DS-SOD_IEEEtran_English.pdf)
+
+[Model weights · guarded-v1](https://github.com/bixenokow830-sudo/DS-SOD/releases/tag/guarded-v1) · [Reproduction guide](#check-the-archived-scores) · [中文复现说明](README.zh-CN.md)
 
 [Eight metrics](reproduction/Table6_Verified.csv) · [Training and ablations](TRAINING.md)
 
@@ -73,6 +75,6 @@ Use a new output directory for each run. To run one dataset, add --dataset EORSS
 
 The evaluator uses paired grayscale PNGs. It scans 256 thresholds and averages image-level curves before taking maxima, following the MCCNet evaluation protocol. [Reference metrics](reproduction/Table6_Verified.csv) · [MCCNet toolkit](https://github.com/MathLee/MatlabEvaluationTools).
 
-The release audit verified all 2,999 archived records. We reran all 200 ORSSD images with strict verification and reproduced all eight metrics. Earlier GPU smoke tests covered two images per dataset and one EORSSD optimization step. See the training guide for artifact coverage. Earlier manuscripts, experiment notes, and PDF exports are in the [experimental workspace archive](archive/experimental-workspace/).
+The release audit verified all 2,999 archived records. We reran all 200 ORSSD images with strict verification and reproduced all eight metrics. Earlier GPU smoke tests covered two images per dataset and one EORSSD optimization step. See the training guide for artifact coverage.
 
 SAM2 follows its upstream terms. The metric implementation includes the upstream PySODMetrics license. Please cite the corresponding paper and record the release tag and commit when reporting results. [SAM2](https://github.com/facebookresearch/sam2) · [PySODMetrics license](ds_sod/eval/LICENSE-PySODMetrics.txt).

@@ -1,5 +1,7 @@
 # DS-SOD 复现说明
 
+[导师审阅入口](docs/REVIEW.zh-CN.md) · [中文审阅稿 PDF](paper/DS-SOD_Chinese_Review.pdf) · [英文审阅稿 PDF](paper/DS-SOD_IEEEtran_English.pdf)
+
 论文主模型 **Guarded** 在 ORSSD、EORSSD、ORSI-4199 的 Sα 分别为 **0.950976、0.936450、0.890949**，三集等权平均为 **0.926125**。
 
 1. 下载固定版本并运行 `python reproduction/check.py`。此步骤在 CPU 上核验归档指标和数据划分。
