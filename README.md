@@ -6,9 +6,33 @@
 
 [Model weights · guarded-v1](https://github.com/bixenokow830-sudo/DS-SOD/releases/tag/guarded-v1) · [Reproduction guide](#check-the-archived-scores) · [中文复现说明](README.zh-CN.md)
 
-[Eight metrics](reproduction/Table6_Verified.csv) · [Training and ablations](TRAINING.md)
+[Manuscript snapshot · manuscript-v1](https://github.com/bixenokow830-sudo/DS-SOD/releases/tag/manuscript-v1) · [Sample prediction PNGs](https://github.com/bixenokow830-sudo/DS-SOD/releases/download/manuscript-v1/DS-SOD-saliency-samples.zip) · [Eight metrics](reproduction/Table6_Verified.csv) · [Training and ablations](TRAINING.md) · [Citation](CITATION.md)
 
 During fine-tuning, DS-SOD can replace a simulated prompt group with the MLLM box group for the same image. Pixel masks supervise the model. At inference, SAM2.1 and a dense saliency branch predict four views. Lightweight gates use the aligned maps and branch responses to select bounded corrections.
+
+
+## Method overview
+
+![DS-SOD training pipeline, four-view inference, and bounded local correction](docs/assets/framework.png)
+
+## What changes when we go beyond direct decoding?
+
+The three methods below use the same cached MLLM prompts on the same official test images. The tuned decoder uses the task-adapted SAM2.1 checkpoint. Guarded also uses dense fusion, four-view aggregation, and bounded local correction.
+
+| Official test set | Frozen SAM2.1 direct S ↑ | Tuned SAM2.1 direct S ↑ | DS-SOD Guarded S ↑ |
+|---|---:|---:|---:|
+| ORSSD | 0.780508 | 0.946212 | **0.950976** |
+| EORSSD | 0.769858 | 0.931172 | **0.936450** |
+| ORSI-4199 | 0.735119 | 0.890708 | **0.890949** |
+| Macro-average | 0.761828 | 0.922698 | **0.926125** |
+
+See the [Direct Decoding of MLLM Prompts section of the manuscript](paper/DS-SOD_IEEEtran_English.pdf#page=8) and its Table IX for MAE and paired confidence intervals.
+
+![ORSSD 0071 with cached boxes, frozen direct decoding, four-view mean, Guarded output, and reference mask](docs/assets/direct-decoding-orssd-0071.png)
+
+On this example, frozen direct decoding responds to a building inside a misplaced box. Guarded suppresses that response while retaining both salient objects. This is a selected example with a large gain over the four-view mean. [Representative cases across the score distribution](docs/assets/representative-predictions.png)
+
+## Guarded benchmark results
 
 | Official test set | Images | S-measure ↑ | Max F ↑ | Max E ↑ | MAE ↓ |
 |---|---:|---:|---:|---:|---:|
@@ -21,7 +45,7 @@ The shared **Guarded** configuration achieves a macro-average S-measure of **0.9
 ## Check the archived scores
 
 ```bash
-git clone --branch guarded-v1 https://github.com/bixenokow830-sudo/DS-SOD.git
+git clone --branch manuscript-v1 https://github.com/bixenokow830-sudo/DS-SOD.git
 cd DS-SOD
 python reproduction/check.py
 ```
@@ -75,6 +99,15 @@ Use a new output directory for each run. To run one dataset, add --dataset EORSS
 
 The evaluator uses paired grayscale PNGs. It scans 256 thresholds and averages image-level curves before taking maxima, following the MCCNet evaluation protocol. [Reference metrics](reproduction/Table6_Verified.csv) · [MCCNet toolkit](https://github.com/MathLee/MatlabEvaluationTools).
 
-The release audit verified all 2,999 archived records. We reran all 200 ORSSD images with strict verification and reproduced all eight metrics. Earlier GPU smoke tests covered two images per dataset and one EORSSD optimization step. See the training guide for artifact coverage.
+## Verification coverage
 
-SAM2 follows its upstream terms. The metric implementation includes the upstream PySODMetrics license. Please cite the corresponding paper and record the release tag and commit when reporting results. [SAM2](https://github.com/facebookresearch/sam2) · [PySODMetrics license](ds_sod/eval/LICENSE-PySODMetrics.txt).
+| Verification | Scope |
+|---|---|
+| CPU audit of archived outputs | All 2,999 official test records, including the archived scores and threshold curves |
+| Fresh inference with all eight aggregate metrics verified | All 200 ORSSD test images |
+| Sample inference checks | EORSSD and ORSI-4199 |
+| Training smoke test | One EORSSD optimizer update |
+
+For exact training and ablation replay coverage, see [TRAINING.md](TRAINING.md). The manuscript snapshot uses the same model artifacts as the original Guarded release.
+
+SAM2 follows its upstream terms. The metric implementation includes the upstream PySODMetrics license. Project-wide reuse terms for DS-SOD remain to be confirmed. Please cite the corresponding paper and record the release tag and commit when reporting results. [SAM2](https://github.com/facebookresearch/sam2) · [PySODMetrics license](ds_sod/eval/LICENSE-PySODMetrics.txt).
