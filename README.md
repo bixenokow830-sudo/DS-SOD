@@ -6,7 +6,7 @@
 
 [Model weights · guarded-v1](https://github.com/bixenokow830-sudo/DS-SOD/releases/tag/guarded-v1) · [Reproduction guide](#check-the-archived-scores) · [中文复现说明](README.zh-CN.md)
 
-[Manuscript snapshot · manuscript-v1](https://github.com/bixenokow830-sudo/DS-SOD/releases/tag/manuscript-v1) · [Sample prediction PNGs](https://github.com/bixenokow830-sudo/DS-SOD/releases/download/manuscript-v1/DS-SOD-saliency-samples.zip) · [Eight metrics](reproduction/Table6_Verified.csv) · [Training and ablations](TRAINING.md) · [Citation](CITATION.md)
+[Manuscript snapshot · manuscript-v1](https://github.com/bixenokow830-sudo/DS-SOD/releases/tag/manuscript-v1) · [Sample prediction PNGs](https://github.com/bixenokow830-sudo/DS-SOD/releases/download/manuscript-v1/DS-SOD-saliency-samples.zip) · [Eight metrics](reproduction/Table6_Verified.csv) · [MATLAB figures and data](reproduction/matlab/) · [Training and ablations](TRAINING.md) · [Citation](CITATION.md)
 
 During fine-tuning, DS-SOD can replace a simulated prompt group with the MLLM box group for the same image. Pixel masks supervise the model. At inference, SAM2.1 and a dense saliency branch predict four views. Lightweight gates use the aligned maps and branch responses to select bounded corrections.
 
