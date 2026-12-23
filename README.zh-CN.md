@@ -1,14 +1,16 @@
 # DS-SOD 复现说明
 
-[导师审阅入口](docs/REVIEW.zh-CN.md) · [中文审阅稿 PDF](paper/DS-SOD_Chinese_Review.pdf) · [英文审阅稿 PDF](paper/DS-SOD_IEEEtran_English.pdf)
+[导师审阅入口](docs/REVIEW.zh-CN.md) · [中文审阅稿 · MATLAB 图表版](paper/DS-SOD_Chinese_Review.pdf) · [下载中文 PDF](https://raw.githubusercontent.com/bixenokow830-sudo/DS-SOD/main/paper/DS-SOD_Chinese_Review.pdf) · [英文审阅稿 PDF](paper/DS-SOD_IEEEtran_English.pdf)
 
 论文主模型 **Guarded** 在 ORSSD、EORSSD、ORSI-4199 的 Sα 分别为 **0.950976、0.936450、0.890949**，三集等权平均为 **0.926125**。
+
+[图 4、5、7 的 MATLAB 绘图代码与实验数据](reproduction/matlab/)
 
 ## 方法与真实预测
 
 ![DS-SOD 总体框架](docs/assets/framework.png)
 
-论文第 4.6 节在同一批测试图像上比较三种方案，并统一使用同一份 MLLM 提示缓存。冻结 SAM2.1 直接解码、微调 SAM2.1 直接解码、完整 DS-SOD 的三集等权平均 Sα 分别为 **0.761828、0.922698、0.926125**。
+[中文稿第 3.6 节（表 10，第 12 页）](paper/DS-SOD_Chinese_Review.pdf#page=12)在同一批测试图像上比较三种方案，并统一使用同一份 MLLM 提示缓存。冻结 SAM2.1 直接解码、微调 SAM2.1 直接解码、完整 DS-SOD 的三集等权平均 Sα 分别为 **0.761828、0.922698、0.926125**。
 
 ![ORSSD 0071 的直接解码、四视角均值与最终预测对照](docs/assets/direct-decoding-orssd-0071.png)
 

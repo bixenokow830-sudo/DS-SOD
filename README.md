@@ -2,7 +2,7 @@
 
 **Adapting SAM2 to Image-Matched MLLM Box Groups for Optical Remote Sensing Salient Object Detection**
 
-[导师审阅入口](docs/REVIEW.zh-CN.md) · [中文审阅稿 PDF](paper/DS-SOD_Chinese_Review.pdf) · [English IEEEtran PDF](paper/DS-SOD_IEEEtran_English.pdf)
+[导师审阅入口](docs/REVIEW.zh-CN.md) · [中文审阅稿 · MATLAB 图表版](paper/DS-SOD_Chinese_Review.pdf) · [下载中文 PDF](https://raw.githubusercontent.com/bixenokow830-sudo/DS-SOD/main/paper/DS-SOD_Chinese_Review.pdf) · [English IEEEtran PDF](paper/DS-SOD_IEEEtran_English.pdf)
 
 [Model weights · guarded-v1](https://github.com/bixenokow830-sudo/DS-SOD/releases/tag/guarded-v1) · [Reproduction guide](#check-the-archived-scores) · [中文复现说明](README.zh-CN.md)
 
