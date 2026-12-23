@@ -1,6 +1,6 @@
 # DS-SOD 论文审阅
 
-[中文审阅稿 · MATLAB 图表版](../paper/DS-SOD_Chinese_Review.pdf) · [下载中文 PDF](https://raw.githubusercontent.com/bixenokow830-sudo/DS-SOD/main/paper/DS-SOD_Chinese_Review.pdf) · [英文 IEEEtran 审阅稿 PDF](../paper/DS-SOD_IEEEtran_English.pdf)
+[中文审阅稿 · MATLAB 图表版](../paper/DS-SOD_Chinese_Review.pdf) · [下载中文 PDF](https://raw.githubusercontent.com/bixenokow830-sudo/DS-SOD/main/paper/DS-SOD_Chinese_Review.pdf)
 
 DS-SOD 用与训练图像对应的 MLLM 实际框组替换一部分模拟框组，让 SAM2.1 在训练中接触推理时会遇到的定位偏差、漏框及多框组合。模型仍使用人工像素掩码监督。推理时，方法融合提示分支与密集显著性分支的四视角预测，并对局部结果做限幅修正。
 

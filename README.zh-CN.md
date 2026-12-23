@@ -1,6 +1,6 @@
 # DS-SOD 复现说明
 
-[导师审阅入口](docs/REVIEW.zh-CN.md) · [中文审阅稿 · MATLAB 图表版](paper/DS-SOD_Chinese_Review.pdf) · [下载中文 PDF](https://raw.githubusercontent.com/bixenokow830-sudo/DS-SOD/main/paper/DS-SOD_Chinese_Review.pdf) · [英文审阅稿 PDF](paper/DS-SOD_IEEEtran_English.pdf)
+[导师审阅入口](docs/REVIEW.zh-CN.md) · [中文审阅稿 · MATLAB 图表版](paper/DS-SOD_Chinese_Review.pdf) · [下载中文 PDF](https://raw.githubusercontent.com/bixenokow830-sudo/DS-SOD/main/paper/DS-SOD_Chinese_Review.pdf)
 
 论文主模型 **Guarded** 在 ORSSD、EORSSD、ORSI-4199 的 Sα 分别为 **0.950976、0.936450、0.890949**，三集等权平均为 **0.926125**。
 
@@ -19,7 +19,7 @@
 ## 复现步骤
 
 1. 检出固定版本 [`manuscript-v1`](https://github.com/bixenokow830-sudo/DS-SOD/releases/tag/manuscript-v1)，运行 `python reproduction/check.py`。此步骤在 CPU 上核验归档指标和数据划分。
-2. 按英文说明安装 PyTorch 和 SAM2.1，下载上游 Base Plus 权重，再运行 `python ds_sod/scripts/download_weights.py` 下载论文权重并校验 SHA-256。
+2. 按[环境安装说明](README.md#install)安装 PyTorch 和 SAM2.1，下载上游 Base Plus 权重，再运行 `python ds_sod/scripts/download_weights.py` 下载论文权重并校验 SHA-256。
 3. 从数据集作者渠道取得官方数据，按目录要求保存原始文件名和划分。
 4. 运行 `reproduce.py` 生成显著图。测试框已随版本提供，可离线推理。再用 `evaluate_maps.py` 计算八项指标。
 

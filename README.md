@@ -2,7 +2,7 @@
 
 **Adapting SAM2 to Image-Matched MLLM Box Groups for Optical Remote Sensing Salient Object Detection**
 
-[导师审阅入口](docs/REVIEW.zh-CN.md) · [中文审阅稿 · MATLAB 图表版](paper/DS-SOD_Chinese_Review.pdf) · [下载中文 PDF](https://raw.githubusercontent.com/bixenokow830-sudo/DS-SOD/main/paper/DS-SOD_Chinese_Review.pdf) · [English IEEEtran PDF](paper/DS-SOD_IEEEtran_English.pdf)
+[导师审阅入口](docs/REVIEW.zh-CN.md) · [中文审阅稿 · MATLAB 图表版](paper/DS-SOD_Chinese_Review.pdf) · [下载中文 PDF](https://raw.githubusercontent.com/bixenokow830-sudo/DS-SOD/main/paper/DS-SOD_Chinese_Review.pdf)
 
 [Model weights · guarded-v1](https://github.com/bixenokow830-sudo/DS-SOD/releases/tag/guarded-v1) · [Reproduction guide](#check-the-archived-scores) · [中文复现说明](README.zh-CN.md)
 
@@ -26,7 +26,7 @@ The three methods below use the same cached MLLM prompts on the same official te
 | ORSI-4199 | 0.735119 | 0.890708 | **0.890949** |
 | Macro-average | 0.761828 | 0.922698 | **0.926125** |
 
-See the [Direct Decoding of MLLM Prompts section of the manuscript](paper/DS-SOD_IEEEtran_English.pdf#page=8) and its Table IX for MAE and paired confidence intervals.
+See [Section 3.6, Table 10 (page 12) of the Chinese manuscript](paper/DS-SOD_Chinese_Review.pdf#page=12) for MAE and paired confidence intervals.
 
 ![ORSSD 0071 with cached boxes, frozen direct decoding, four-view mean, Guarded output, and reference mask](docs/assets/direct-decoding-orssd-0071.png)
 
