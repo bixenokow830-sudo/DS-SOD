@@ -8,11 +8,11 @@
 
 [Reproduction](#check-the-archived-scores) · [Model weights](https://github.com/bixenokow830-sudo/DS-SOD/releases/tag/guarded-v1) · [Training and ablations](TRAINING.md) · [MATLAB figures](reproduction/matlab/) · [Citation](CITATION.md)
 
-DS-SOD adapts SAM2.1 to the boxes a multimodal large language model (MLLM) predicts for each image. During fine-tuning, a single draw replaces the entire simulated group with the same image’s predicted boxes when available. Human masks provide pixel supervision. In the controlled experiment on EORSSD and ORSI-4199, a replacement probability of 0.5 improved Sα in all six matched-seed comparisons with simulation alone (Table 5).
+DS-SOD adapts SAM2.1 to the boxes a multimodal large language model (MLLM) predicts for each image. During fine-tuning, DS-SOD replaces the entire simulated group with the same image’s predicted boxes with probability q. If no valid predicted group is available, it keeps the simulated group. Human masks provide pixel supervision. In the controlled experiment on EORSSD and ORSI-4199, a replacement probability of 0.5 improved Sα in all six matched-seed comparisons with simulation alone (Table 5).
 
 ## Method overview
 
-![DS-SOD training pipeline, four-view inference, and bounded local correction](docs/assets/framework.png)
+![Figure 1. Image-matched prompt group replacement during training and four-view inference with bounded local correction](docs/assets/framework-zh.png)
 
 At inference, the model fuses prompt and dense predictions for the original image and three flips, then aligns and averages the four maps. Box locations, agreement between branches and disagreement across views guide local changes. The final gate selects one candidate for the entire image or keeps the risk-gated map. [Figures 1–3 in the manuscript](paper/DS-SOD_Chinese_Review.pdf#page=3)
 
@@ -20,7 +20,7 @@ At inference, the model fuses prompt and dense predictions for the original imag
 
 The three methods below use the same cached MLLM prompts on the same official test images. The tuned decoder uses the task-adapted SAM2.1 checkpoint. Guarded also uses dense fusion, four-view aggregation, and bounded local correction.
 
-| Official test set | Frozen SAM2.1 direct S ↑ | Tuned SAM2.1 direct S ↑ | DS-SOD Guarded S ↑ |
+| Official test set | Frozen SAM2.1 direct Sα ↑ | Tuned SAM2.1 direct Sα ↑ | DS-SOD Guarded Sα ↑ |
 |---|---:|---:|---:|
 | ORSSD | 0.780508 | 0.946212 | **0.950976** |
 | EORSSD | 0.769858 | 0.931172 | **0.936450** |
