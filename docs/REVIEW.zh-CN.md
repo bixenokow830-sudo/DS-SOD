@@ -1,29 +1,45 @@
-# DS-SOD 论文审阅
+# 同图提示框组适配的遥感显著目标检测
 
-[中文审阅稿 · MATLAB 图表版](../paper/DS-SOD_Chinese_Review.pdf) · [下载中文 PDF](https://raw.githubusercontent.com/bixenokow830-sudo/DS-SOD/main/paper/DS-SOD_Chinese_Review.pdf)
+[阅读中文审阅稿](../paper/DS-SOD_Chinese_Review.pdf) · [下载 15 页 PDF](https://raw.githubusercontent.com/bixenokow830-sudo/DS-SOD/main/paper/DS-SOD_Chinese_Review.pdf) · [中文复现说明](../README.zh-CN.md)
 
-DS-SOD 用与训练图像对应的 MLLM 实际框组替换一部分模拟框组，让 SAM2.1 在训练中接触推理时会遇到的定位偏差、漏框及多框组合。模型仍使用人工像素掩码监督。推理时，方法融合提示分支与密集显著性分支的四视角预测，并对局部结果做限幅修正。
+## 按研究问题阅读
 
-[历史快照 manuscript-v1](https://github.com/bixenokow830-sudo/DS-SOD/releases/tag/manuscript-v1) · [真实预测对照](assets/direct-decoding-orssd-0071.png) · [原尺寸预测图下载](https://github.com/bixenokow830-sudo/DS-SOD/releases/download/manuscript-v1/DS-SOD-saliency-samples.zip)
+| 研究问题 | 论文位置 | 阅读要点 |
+|---|---|---|
+| 同一组提示怎样参与训练和推理？ | [第 3–4 页，图 1、2](../paper/DS-SOD_Chinese_Review.pdf#page=3) | 训练时按图像整组替换，推理时复用几何位置。 |
+| 适配器怎样控制修正幅度？ | [第 6 页，图 3](../paper/DS-SOD_Chinese_Review.pdf#page=6) | 区域细化限于 ±0.12，前景恢复和背景抑制分别最多增、减 0.06。整幅图只选择一个结果。 |
+| 三套测试集的表现如何？ | [第 8–9 页，表 2–4、图 4](../paper/DS-SOD_Chinese_Review.pdf#page=8) | 比较 21 种外部方法时区分文献值和公开预测图复评。表 4 列出八项指标。 |
+| 同图替换的证据有多强？ | [第 9–10 页，表 5、6、图 5](../paper/DS-SOD_Chinese_Review.pdf#page=9) | 50% 替换在六组同种子对照中均提高 Sα。跨图重组覆盖有限，尚不能单独量化框组共现的贡献。 |
+| 提示质量、聚合方式和随机种子有何影响？ | [第 11 页，表 7–9](../paper/DS-SOD_Chinese_Review.pdf#page=11) | 区分框的几何重叠、单视角实验与基础合并门控的重复拟合。 |
+| 固定提示后直接解码表现如何？ | [第 12 页，表 10、图 6](../paper/DS-SOD_Chinese_Review.pdf#page=12) | 冻结、微调直接解码和完整模型的三集等权 Sα 依次为 0.761828、0.922698、0.926125。 |
+| 哪一步贡献最大，哪些图像获益？ | [第 13 页，表 11–14、图 7](../paper/DS-SOD_Chinese_Review.pdf#page=13) | 分开考察各阶段的增量和整套修正的分组结果。 |
+| 哪些局部响应仍有误差？ | [第 14 页，图 8 与讨论](../paper/DS-SOD_Chinese_Review.pdf#page=14) | 对照目标覆盖、边界与背景误检，结合样本差异理解平均增益。 |
 
-## 审阅顺序
+## 四视角之后的增益
 
-1. **方法与流程图**。第 4 页的图 1、2 展示总体框架和同图框组替换规则。第 6 页的图 3 解释轻量化适配器，第 10 页的图 5 对比更换训练框来源后的得分。
-2. **直接解码对照与局部修正**。[中文稿第 3.6 节（表 10，第 12 页）](../paper/DS-SOD_Chinese_Review.pdf#page=12)比较相同 MLLM 提示下冻结 SAM2.1、微调 SAM2.1 与完整方法的表现。主表报告三套官方测试集的结果。第 13 页的图 7 展示四视角聚合后各项修正的增益与配对置信区间。
-3. **图像示例**。正文的定性对照与局部放大图展示了目标覆盖、边界和背景误检的差异。
+| 累积配置 | 三集等权 Sα | 相对上一步 |
+|---|---:|---:|
+| 四视角均值 | 0.923978 | — |
+| 基础合并 | 0.925909 | +0.001930 |
+| 风险门控 | 0.926096 | +0.000188 |
+| 完整配置 Guarded | 0.926125 | +0.000029 |
 
-## 成绩与复现
+增量使用未舍入记录计算。整套修正提高 **0.002147**，配对 95% 置信区间为 [0.000907, 0.003699]。末级单独增量的区间为 [−0.000015, 0.000073]，包含零。[配对结果](../reproduction/matlab/output/paired_ci.csv)
 
-| 官方测试集 | 图像数 | S-measure ↑ |
-| --- | ---: | ---: |
-| ORSSD | 200 | 0.950976 |
-| EORSSD | 600 | 0.936450 |
-| ORSI-4199 | 2,199 | 0.890949 |
-| 三集等权平均 | | **0.926125** |
+## 单框和多框的差异
 
-这些结果对应同一个 Guarded 配置。可以先在 CPU 上核验 2,999 条已发布测试记录，或按复现说明下载官方数据与模型权重，重新生成显著图并计算指标。随版本提供的测试框缓存支持离线推理。
+下表比较完整配置与四视角均值，正值表示结构得分提高。
 
-- [图 4、5、7 的 MATLAB 绘图代码与实验数据](../reproduction/matlab/)
-- [八项指标原表](../reproduction/Table6_Verified.csv)
-- [模型权重与固定版本 guarded-v1](https://github.com/bixenokow830-sudo/DS-SOD/releases/tag/guarded-v1)
-- [完整复现命令](../README.md#check-the-archived-scores) · [中文复现说明](../README.zh-CN.md) · [训练与消融](../TRAINING.md)
+| 数据集 | 单框图像数 | 单框 ΔSα | 多框图像数 | 多框 ΔSα |
+|---|---:|---:|---:|---:|
+| ORSSD | 87 | −0.000453 | 108 | +0.007164 |
+| EORSSD | 274 | −0.000165 | 303 | +0.004984 |
+| ORSI-4199 | 913 | −0.000768 | 1,283 | +0.001328 |
+
+共 1,274 张单框、1,694 张多框，另有 31 张无框。分组依据为预测框数，不能由此推断主动增加框数的效果。[表 14 数据、置信区间与敏感性分析](../reproduction/box_groups.csv)
+
+[ORSSD 0071](assets/direct-decoding-orssd-0071.png) 是该测试集上相对四视角均值提升最大的样例。可结合[其他样例](assets/representative-predictions.png)与[原尺寸预测图](https://github.com/bixenokow830-sudo/DS-SOD/releases/download/manuscript-v1/DS-SOD-saliency-samples.zip)阅读。
+
+## 复核入口
+
+[表 4 八项指标](../reproduction/Table6_Verified.csv) · [图 4、5、7 的 MATLAB 源码](../reproduction/matlab/) · [归档核验](../README.md#check-the-archived-scores) · [训练与消融](../TRAINING.md) · [历史快照](https://github.com/bixenokow830-sudo/DS-SOD/releases/tag/manuscript-v1)

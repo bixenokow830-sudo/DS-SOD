@@ -1,21 +1,22 @@
 # DS-SOD
 
-**Adapting SAM2 to Image-Matched MLLM Box Groups for Optical Remote Sensing Salient Object Detection**
+**Image-matched prompt groups for salient object detection in remote sensing**
 
-[导师审阅入口](docs/REVIEW.zh-CN.md) · [中文审阅稿 · MATLAB 图表版](paper/DS-SOD_Chinese_Review.pdf) · [下载中文 PDF](https://raw.githubusercontent.com/bixenokow830-sudo/DS-SOD/main/paper/DS-SOD_Chinese_Review.pdf)
+同图提示框组适配的遥感显著目标检测
 
-[Model weights · guarded-v1](https://github.com/bixenokow830-sudo/DS-SOD/releases/tag/guarded-v1) · [Reproduction guide](#check-the-archived-scores) · [中文复现说明](README.zh-CN.md)
+[中文审阅稿 · 15 页](paper/DS-SOD_Chinese_Review.pdf) · [下载 PDF](https://raw.githubusercontent.com/bixenokow830-sudo/DS-SOD/main/paper/DS-SOD_Chinese_Review.pdf) · [论文导读](docs/REVIEW.zh-CN.md) · [中文复现说明](README.zh-CN.md)
 
-[Manuscript snapshot · manuscript-v1](https://github.com/bixenokow830-sudo/DS-SOD/releases/tag/manuscript-v1) · [Sample prediction PNGs](https://github.com/bixenokow830-sudo/DS-SOD/releases/download/manuscript-v1/DS-SOD-saliency-samples.zip) · [Eight metrics](reproduction/Table6_Verified.csv) · [MATLAB figures and data](reproduction/matlab/) · [Training and ablations](TRAINING.md) · [Citation](CITATION.md)
+[Reproduction](#check-the-archived-scores) · [Model weights](https://github.com/bixenokow830-sudo/DS-SOD/releases/tag/guarded-v1) · [Training and ablations](TRAINING.md) · [MATLAB figures](reproduction/matlab/) · [Citation](CITATION.md)
 
-During fine-tuning, DS-SOD can replace a simulated prompt group with the MLLM box group for the same image. Pixel masks supervise the model. At inference, SAM2.1 and a dense saliency branch predict four views. Lightweight gates use the aligned maps and branch responses to select bounded corrections.
-
+DS-SOD adapts SAM2.1 to the boxes a multimodal large language model (MLLM) predicts for each image. During fine-tuning, a single draw replaces the entire simulated group with the same image’s predicted boxes when available. Human masks provide pixel supervision. In the controlled experiment on EORSSD and ORSI-4199, a replacement probability of 0.5 improved Sα in all six matched-seed comparisons with simulation alone (Table 5).
 
 ## Method overview
 
 ![DS-SOD training pipeline, four-view inference, and bounded local correction](docs/assets/framework.png)
 
-## What changes when we go beyond direct decoding?
+At inference, the model fuses prompt and dense predictions for the original image and three flips, then aligns and averages the four maps. Box locations, agreement between branches and disagreement across views guide local changes. The final gate selects one candidate for the entire image or keeps the risk-gated map. [Figures 1–3 in the manuscript](paper/DS-SOD_Chinese_Review.pdf#page=3)
+
+## Direct decoding with identical prompts (Table 10)
 
 The three methods below use the same cached MLLM prompts on the same official test images. The tuned decoder uses the task-adapted SAM2.1 checkpoint. Guarded also uses dense fusion, four-view aggregation, and bounded local correction.
 
@@ -30,9 +31,9 @@ See [Section 3.6, Table 10 (page 12) of the Chinese manuscript](paper/DS-SOD_Chi
 
 ![ORSSD 0071 with cached boxes, frozen direct decoding, four-view mean, Guarded output, and reference mask](docs/assets/direct-decoding-orssd-0071.png)
 
-On this example, frozen direct decoding responds to a building inside a misplaced box. Guarded suppresses that response while retaining both salient objects. This is a selected example with a large gain over the four-view mean. [Representative cases across the score distribution](docs/assets/representative-predictions.png)
+On this example, frozen direct decoding responds to a building inside a misplaced box. Guarded suppresses that response while retaining both salient objects. This example has the largest gain over the four-view mean on ORSSD. [Download seven examples](https://github.com/bixenokow830-sudo/DS-SOD/releases/download/manuscript-v1/DS-SOD-saliency-samples.zip) · [Representative cases across the score distribution](docs/assets/representative-predictions.png)
 
-## Guarded benchmark results
+## Guarded benchmark results (Table 4)
 
 | Official test set | Images | S-measure ↑ | Max F ↑ | Max E ↑ | MAE ↓ |
 |---|---:|---:|---:|---:|---:|
@@ -42,13 +43,30 @@ On this example, frozen direct decoding responds to a building inside a misplace
 
 The shared **Guarded** configuration achieves a macro-average S-measure of **0.926125**. The published test prompt cache allows inference without API calls.
 
+[All eight metrics](reproduction/Table6_Verified.csv) correspond to Table 4. The CSV retains its historical filename. The macro-average gives equal weight to each dataset.
+
+## Where the gains come from
+
+| Cumulative inference stage | Macro Sα ↑ | Change from previous stage |
+|---|---:|---:|
+| Four-view mean | 0.923978 | — |
+| Base fusion gate | 0.925909 | +0.001930 |
+| Risk gate | 0.926096 | +0.000188 |
+| Guarded | 0.926125 | +0.000029 |
+
+Changes use unrounded scores. The full correction adds **0.002147** over the four-view mean (paired 95% CI [0.000907, 0.003699]). Most of the gain comes from base fusion. The last step alone has a paired interval of [−0.000015, 0.000073], which includes zero. [Paired estimates](reproduction/matlab/output/paired_ci.csv)
+
+In each dataset, mean Sα rose for images with multiple predicted boxes and fell for those with one. The groups contain 1,694 and 1,274 images respectively, with 31 images having no boxes. This post hoc comparison cannot establish that adding boxes improves performance. [Tables 11–14](paper/DS-SOD_Chinese_Review.pdf#page=13) · [Table 14 data](reproduction/box_groups.csv)
+
 ## Check the archived scores
 
 ```bash
-git clone --branch manuscript-v1 https://github.com/bixenokow830-sudo/DS-SOD.git
+git clone --branch main https://github.com/bixenokow830-sudo/DS-SOD.git
 cd DS-SOD
 python reproduction/check.py
 ```
+
+The current paper and documentation are on `main`. [manuscript-v1](https://github.com/bixenokow830-sudo/DS-SOD/releases/tag/manuscript-v1) preserves an earlier manuscript and code snapshot. Record the commit with `git rev-parse HEAD` for reproducibility.
 
 The standard-library audit checks artifact digests, identifiers and split membership. It recomputes S and MAE from saved per-image scores and recomputes maximum and mean F and E from saved curves.
 

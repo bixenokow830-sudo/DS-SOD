@@ -1,16 +1,29 @@
-# DS-SOD 复现说明
+# DS-SOD｜同图提示框组适配的遥感显著目标检测
 
-[导师审阅入口](docs/REVIEW.zh-CN.md) · [中文审阅稿 · MATLAB 图表版](paper/DS-SOD_Chinese_Review.pdf) · [下载中文 PDF](https://raw.githubusercontent.com/bixenokow830-sudo/DS-SOD/main/paper/DS-SOD_Chinese_Review.pdf)
+[中文审阅稿 · 15 页](paper/DS-SOD_Chinese_Review.pdf) · [下载 PDF](https://raw.githubusercontent.com/bixenokow830-sudo/DS-SOD/main/paper/DS-SOD_Chinese_Review.pdf) · [论文导读](docs/REVIEW.zh-CN.md) · [English](README.md) · [模型权重](https://github.com/bixenokow830-sudo/DS-SOD/releases/tag/guarded-v1)
 
-论文主模型 **Guarded** 在 ORSSD、EORSSD、ORSI-4199 的 Sα 分别为 **0.950976、0.936450、0.890949**，三集等权平均为 **0.926125**。
+DS-SOD 用同一幅图像上的实际预测框训练 SAM2.1，让模型在训练阶段接触定位偏移、漏选和错选共同出现的情况。推理时，模型再次利用框的位置，结合两个分支的判断和四个视角的分歧，决定修正哪些区域，以及整幅图是否采用修正结果。
 
-[图 4、5、7 的 MATLAB 绘图代码与实验数据](reproduction/matlab/)
+## 方法与实验
 
-## 方法与真实预测
+![论文图 1，同图实际框组替换与四视角推理](docs/assets/framework-zh.png)
 
-![DS-SOD 总体框架](docs/assets/framework.png)
+**训练时整组替换。** 有可用的同图预测框组时，以概率 q 将整组模拟框换成实际框组。没有可用框组时保留模拟框，训练监督始终使用人工掩码。表 5 中，EORSSD 和 ORSI-4199 各使用 3 个随机种子，50% 替换相对纯模拟框的 6 组配对实验均提高了 Sα。[训练与消融](TRAINING.md)
 
-[中文稿第 3.6 节（表 10，第 12 页）](paper/DS-SOD_Chinese_Review.pdf#page=12)在同一批测试图像上比较三种方案，并统一使用同一份 MLLM 提示缓存。冻结 SAM2.1 直接解码、微调 SAM2.1 直接解码、完整 DS-SOD 的三集等权平均 Sα 分别为 **0.761828、0.922698、0.926125**。
+**推理时局部修正、逐图选择。** 原图及水平、垂直、双向翻转图分别融合提示分支和密集分支的预测，翻回原方向后取均值。基础合并与风险门控先得到保守预测。末级依据框邻域、双分支共识和视角分歧，逐图选择区域细化、前景恢复、背景抑制中的一项，或保留原结果。
+
+## 官方测试集结果
+
+| 测试集 | 图像数 | 冻结直接解码 Sα ↑ | 微调直接解码 Sα ↑ | 四视角均值 Sα ↑ | Guarded Sα ↑ | Guarded MAE ↓ |
+|---|---:|---:|---:|---:|---:|---:|
+| ORSSD | 200 | 0.780508 | 0.946212 | 0.947405 | 0.950976 | 0.008056 |
+| EORSSD | 600 | 0.769858 | 0.931172 | 0.934042 | 0.936450 | 0.007169 |
+| ORSI-4199 | 2,199 | 0.735119 | 0.890708 | 0.890486 | 0.890949 | 0.026770 |
+| 三集等权平均 | — | 0.761828 | 0.922698 | 0.923978 | **0.926125** | **0.013998** |
+
+各配置使用同一批测试图像与缓存提示。表 10 的直接解码对照包含任务微调等多项差异。单独考察四视角之后的修正，Sα 从 0.923978 提高到 0.926125，增量为 **0.002147**。主要收益来自基础合并，末级单独增加 0.000029，配对 95% 置信区间包含零。
+
+[表 14](paper/DS-SOD_Chinese_Review.pdf#page=13) 按预测框数分组后，三个数据集的多框组平均 Sα 均提高，单框组均下降。这是事后观察，无法据此断定增加框数就能提分。[分组明细](reproduction/box_groups.csv)
 
 ![ORSSD 0071 的直接解码、四视角均值与最终预测对照](docs/assets/direct-decoding-orssd-0071.png)
 
@@ -18,7 +31,7 @@
 
 ## 复现步骤
 
-1. 检出固定版本 [`manuscript-v1`](https://github.com/bixenokow830-sudo/DS-SOD/releases/tag/manuscript-v1)，运行 `python reproduction/check.py`。此步骤在 CPU 上核验归档指标和数据划分。
+1. 检出 `main`，记录提交号，运行 `python reproduction/check.py`，在 CPU 上核验 2,999 条归档记录。历史版本 [manuscript-v1](https://github.com/bixenokow830-sudo/DS-SOD/releases/tag/manuscript-v1) 保留早期稿件与代码快照。
 2. 按[环境安装说明](README.md#install)安装 PyTorch 和 SAM2.1，下载上游 Base Plus 权重，再运行 `python ds_sod/scripts/download_weights.py` 下载论文权重并校验 SHA-256。
 3. 从数据集作者渠道取得官方数据，按目录要求保存原始文件名和划分。
 4. 运行 `reproduce.py` 生成显著图。测试框已随版本提供，可离线推理。再用 `evaluate_maps.py` 计算八项指标。
@@ -26,3 +39,5 @@
 发布验证覆盖 2,999 条归档记录的复算、ORSSD 全部 200 张图的完整推理与八项指标核验、EORSSD 和 ORSI-4199 的抽样推理，以及一次 EORSSD 训练更新。训练消融的公开范围及原实验的额外依赖见训练说明。
 
 [完整复现命令](README.md) · [训练配置](TRAINING.md) · [权重下载](https://github.com/bixenokow830-sudo/DS-SOD/releases/tag/guarded-v1)
+
+[表 4 八项指标（沿用旧文件名）](reproduction/Table6_Verified.csv) · [图 4、5、7 的 MATLAB 代码与数据](reproduction/matlab/)
