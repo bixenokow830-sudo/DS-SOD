@@ -1,8 +1,8 @@
-# Training and ablations
+# Training and refitting
 
-[V25 Table 4](paper/DS-SOD_Chinese_Review.pdf#page=8) separates further fine-tuning (a) from retraining with pretrained SAM 2.1 Base+ weights (b). The commands below cover the original further fine-tuning setup. They do not implement the full per-box control or the nine retraining runs. The historical `Table3_Ablation.csv` contains rounded values for a subset of the strategies.
+For the main results, follow [inference and evaluation](README.md#reproduce-predictions-and-all-eight-metrics). These optional commands cover further fine-tuning with whole-set replacement and separate stage refits. They do not reproduce the per-box control or the nine retraining runs from pretrained weights in Table 4.
 
-The release starts from the task-adapted SAM2.1 checkpoint **weights/averaged.pt**. The same checkpoint initializes the prompt-source ablation and the released shared inference configuration. Use the official training data with the relative paths in reproduction/manifest.json.
+Start with the [environment and weights](README.md#install). Put the official training images and masks at the paths in [manifest.json](reproduction/manifest.json). Run each command from the repository root.
 
 ## Image-matched box replacement
 
@@ -26,7 +26,7 @@ python ds_sod/scripts/train_backbone_stage.py \
 
 Use seeds 42, 43 and 44. At q=0, omit the two MLLM mixing flags. At q=1, predicted groups take priority when available. Use dataset=ORSI4199 and stages=1 for the other dataset. Set --max_updates 1 for a training smoke test.
 
-Paper evaluation of the ablation interpolates 25% of the stage update for ORSI-4199 and 50% for EORSSD. Original evaluation code is in evaluate_fusion_view_consensus.py. The exact EORSSD ablation also uses its original tiled decoder and tile evaluation state. This package includes the frozen training inputs and [archived ablation scores](reproduction/Table3_Ablation.csv). It does not bundle all historical run state for that evaluator.
+The comparison in Table 4(a) interpolates 25% of the stage update for ORSI-4199 and 50% for EORSSD. Exact EORSSD evaluation also requires the tiled decoder state, which is not included here.
 
 ## Refit the fusion and gate stages
 
@@ -41,8 +41,4 @@ These independent entry points write to runs/refit_STAGE. They use the released 
 
 ## Generate new prompts
 
-For new data, use build_mask_bank.py and bank_to_prompts.py with the dataset layout and a supported vision endpoint in ds_sod/configs/default.yaml. Supply the API key through the environment. The paper replay uses frozen geometry because a new model version or a fresh call can change the boxes. The release stores geometric records, split IDs, learned coefficients and metrics. Obtain dataset pixels and original SAM2.1 weights from their respective sources.
-
-## Additional experiments
-
-The shared Guarded model and the three published test splits are the release's primary reproduction target.
+For new data, use [build_mask_bank.py](ds_sod/scripts/build_mask_bank.py) and [bank_to_prompts.py](ds_sod/scripts/bank_to_prompts.py) with the dataset layout and a supported vision endpoint in ds_sod/configs/default.yaml. Supply the API key through the environment. The paper replay uses frozen geometry because a new model version or a fresh call can change the boxes. The release stores geometric records, split IDs, learned coefficients and metrics. Obtain dataset pixels and original SAM2.1 weights from their respective sources.

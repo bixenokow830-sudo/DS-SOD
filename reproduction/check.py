@@ -27,9 +27,9 @@ def main():
         raise ValueError("Unexpected split membership")
     if not train <= read("sam2_prompts_train.json")["images"].keys():
         raise ValueError("Missing training prompts")
-    with (DATA / "Table6_Verified.csv").open(encoding="utf-8-sig") as f:
+    with (DATA / "metrics.csv").open(encoding="utf-8-sig") as f:
         table = {r["Dataset"]: r for r in csv.DictReader(f) if r["Method"] == "Guarded"}
-    values = []
+    values, errors = [], []
     for ds, stage, count in [("ORSSD", "orssd", 200), ("EORSSD", "eorssd", 600),
                              ("ORSI-4199", "official", 2199)]:
         items = [r["selective_adapter"] for k, r in scores.items()
@@ -44,8 +44,11 @@ def main():
                 raise ValueError((ds, key, value))
         print(ds, count, checks)
         values.append(checks["S"])
+        errors.append(checks["MAE"])
     print("Macro S: %.6f" % mean(values))
+    print("Macro MAE: %.6f" % mean(errors))
 
 
 if __name__ == "__main__":
     main()
+

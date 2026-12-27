@@ -4,19 +4,11 @@
 
 遥感显著目标检测中的提示框整组替换与显著图修正
 
-[Chinese manuscript · V25 · 12 pages](paper/DS-SOD_Chinese_Review.pdf) · [中文说明](README.zh-CN.md) · [论文导读](docs/REVIEW.zh-CN.md) · [Model weights](https://github.com/bixenokow830-sudo/DS-SOD/releases/tag/guarded-v1) · [Training](TRAINING.md) · [Citation](CITATION.md)
+[Paper](paper/DS-SOD_Chinese_Review.pdf) · [中文说明](README.zh-CN.md) · [Checkpoints](https://github.com/bixenokow830-sudo/DS-SOD/releases/tag/guarded-v1) · [Training](TRAINING.md) · [Reference metrics](reproduction/metrics.csv)
 
-DS-SOD uses DeepSeek to locate salient objects in optical remote sensing images. A prompt-guided segmentation branch and a global saliency branch share a SAM 2.1 image encoder.
+DS-SOD uses DeepSeek to locate salient objects in remote sensing images. During fine-tuning, the model can replace an entire set of simulated boxes with predicted boxes from the same image. At inference, the model combines four aligned views and uses prompt locations and branch predictions to refine the saliency map.
 
-![DS-SOD training and inference, Figure 1](docs/assets/framework-zh.png)
-
-[Figure 1 · Overview](paper/figures/fig01-framework.pdf) · [Figure 2 · Local refinement](paper/figures/fig02-adapter.pdf) · [Paper files](paper/README.md)
-
-## What changes during training and inference
-
-**Training · replacing entire sets of box prompts.** When valid predicted boxes are available, the training procedure can replace all simulated boxes for an image in one draw. The full ground-truth mask still provides supervision. With a replacement probability of 0.5, further fine-tuning improved Sα over simulated boxes alone in all six matched comparisons. The mean gains were 0.000332 on ORSI-4199 and 0.002397 on EORSSD. When models were retrained from pretrained weights and evaluated after full refinement, the mean difference was −0.000310. [Table 4, p. 8](paper/DS-SOD_Chinese_Review.pdf#page=8)
-
-**Inference · refining the saliency map.** The model aligns predictions from four views. It uses prompt locations, agreement between the two branches and variation across views to refine the map. For each image it can recover foreground, suppress background, refine a region or keep the map unchanged. Refinement improved Sα and reduced MAE relative to each of the nine retrained models’ own four-view mean. [Tables 5–6, pp. 9–10](paper/DS-SOD_Chinese_Review.pdf#page=9)
+![Training and inference in DS-SOD](paper/framework.png)
 
 ## Main results
 
@@ -26,21 +18,19 @@ DS-SOD uses DeepSeek to locate salient objects in optical remote sensing images.
 | EORSSD | 600 | 0.936450 | 0.888060 | 0.968753 | 0.007169 |
 | ORSI-4199 | 2,199 | 0.890949 | 0.889743 | 0.955554 | 0.026770 |
 
-Across 2,999 test records, the main model reached **0.926125 Sα** and **0.013998 MAE** with equal weight per dataset. Compared with the four-view mean, Sα rose by 0.002147 and MAE fell by 0.000315. Initial fusion accounted for most of the Sα gain. Local refinement further reduced MAE.
+With equal weight per dataset, **Sα is 0.926125** and **MAE is 0.013998**. The full model corresponds to the `Guarded` rows in [metrics.csv](reproduction/metrics.csv). The paper reports all eight metrics in Table 3.
 
-The [eight metrics](reproduction/Table6_Verified.csv) for the main model appear in the `Guarded` rows. The filename predates [V25 Table 3, p. 7](paper/DS-SOD_Chinese_Review.pdf#page=7). [Table 5](paper/DS-SOD_Chinese_Review.pdf#page=9) compares fusion strategies under fixed prompts and segmentation weights.
+## Check the reference results
 
-## Check the archived scores
+Use Python 3.11 and the standard library. This check needs no GPU, datasets, model downloads or API calls.
 
 ```bash
-git clone --branch main https://github.com/bixenokow830-sudo/DS-SOD.git
+git clone --depth 1 https://github.com/bixenokow830-sudo/DS-SOD.git
 cd DS-SOD
 python reproduction/check.py
 ```
 
-The paper cites [590f0f3](https://github.com/bixenokow830-sudo/DS-SOD/tree/590f0f371011c5e3d5518f18152d1f9269b5e76d) for inference code, cached prompts and archived scores. Use `main` for the V25 manuscript. Record the commit with `git rev-parse HEAD`. The audit covers the archived main benchmark. See [training coverage](TRAINING.md) for the scope of the original training scripts.
-
-The standard-library audit checks artifact digests, identifiers and split membership. It recomputes S and MAE from saved per-image scores and recomputes maximum and mean F and E from saved curves.
+The script verifies file checksums, split membership and prompt coverage. It checks Sα, MAE and four threshold-based F and E metrics from saved scores and curves for 2,999 test images. To compute all eight metrics from predictions, follow the steps below.
 
 ## Install
 
@@ -85,19 +75,8 @@ python ds_sod/scripts/evaluate_maps.py --predictions runs/guarded/EORSSD --groun
 python ds_sod/scripts/evaluate_maps.py --predictions runs/guarded/ORSI4199 --ground-truth ORSI-4199/GT-test
 ```
 
-Use a new output directory for each run. To run one dataset, add --dataset EORSSD. To evaluate the earlier ensemble, use --method ensemble and a separate output directory. Strict verification compares Guarded S and MAE at a tolerance of 1e-10. Numeric differences across GPU or library versions may stop strict verification. For an independent evaluation, export without --verify and compare the resulting metrics.
+The test prompts are included. No vision API key is required for inference. Use a fresh output folder for each run. The smoke test compares per-image Sα and MAE against the stored scores with a tolerance of 1e-10. For a full run, compare each dataset’s evaluation output with [metrics.csv](reproduction/metrics.csv). GPU and library versions may cause small numerical differences.
 
-The evaluator uses paired grayscale PNGs. It scans 256 thresholds and averages image-level curves before taking maxima, following the MCCNet evaluation protocol. [Reference metrics](reproduction/Table6_Verified.csv) · [MCCNet toolkit](https://github.com/MathLee/MatlabEvaluationTools).
+## Citation and dependencies
 
-## Verification coverage
-
-| Verification | Scope |
-|---|---|
-| CPU audit of archived outputs | All 2,999 official test records, including the archived scores and threshold curves |
-| Fresh inference with all eight aggregate metrics verified | All 200 ORSSD test images |
-| Sample inference checks | EORSSD and ORSI-4199 |
-| Training smoke test | One EORSSD optimizer update |
-
-For exact training and ablation replay coverage, see [TRAINING.md](TRAINING.md). The manuscript snapshot uses the same model artifacts as the original Guarded release.
-
-SAM2 follows its upstream terms. The metric implementation includes the upstream PySODMetrics license. Project-wide reuse terms for DS-SOD remain to be confirmed. Please cite the corresponding paper and record the release tag and commit when reporting results. [SAM2](https://github.com/facebookresearch/sam2) · [PySODMetrics license](ds_sod/eval/LICENSE-PySODMetrics.txt).
+Please cite the paper title above and record the code commit (`git rev-parse HEAD`), dataset split and [checkpoint release](https://github.com/bixenokow830-sudo/DS-SOD/releases/tag/guarded-v1). The [training guide](TRAINING.md) describes which stages can be refitted. [SAM 2](https://github.com/facebookresearch/sam2) and the datasets have their own terms. See the [PySODMetrics license](ds_sod/eval/LICENSE-PySODMetrics.txt) for the metric implementation.
