@@ -1,5 +1,7 @@
 # Training and ablations
 
+[V25 Table 4](paper/DS-SOD_Chinese_Review.pdf#page=8) separates further fine-tuning (a) from retraining with pretrained SAM 2.1 Base+ weights (b). The commands below cover the original further fine-tuning setup. They do not implement the full per-box control or the nine retraining runs. The historical `Table3_Ablation.csv` contains rounded values for a subset of the strategies.
+
 The release starts from the task-adapted SAM2.1 checkpoint **weights/averaged.pt**. The same checkpoint initializes the prompt-source ablation and the released shared inference configuration. Use the official training data with the relative paths in reproduction/manifest.json.
 
 ## Image-matched box replacement
@@ -43,4 +45,4 @@ For new data, use build_mask_bank.py and bank_to_prompts.py with the dataset lay
 
 ## Additional experiments
 
-The shared Guarded model and the three published test splits are the release's primary reproduction target. Dataset-specific exploration and the supplementary SAM2-RS transfer results have separate input models and settings and are outside the verified inference entry point.
+The shared Guarded model and the three published test splits are the release's primary reproduction target.

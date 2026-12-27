@@ -1,66 +1,34 @@
 # DS-SOD
 
-**Image-matched prompt groups for salient object detection in remote sensing**
+**Replacing entire sets of box prompts and refining saliency maps for salient object detection in remote sensing images**
 
-同图提示框组适配的遥感显著目标检测
+遥感显著目标检测中的提示框整组替换与显著图修正
 
-[Chinese manuscript · V2 · 14 pages](paper/DS-SOD_Chinese_Review.pdf) · [Download PDF](https://raw.githubusercontent.com/bixenokow830-sudo/DS-SOD/main/paper/DS-SOD_Chinese_Review.pdf) · [论文导读](docs/REVIEW.zh-CN.md) · [中文复现说明](README.zh-CN.md)
+[Chinese manuscript · V25 · 12 pages](paper/DS-SOD_Chinese_Review.pdf) · [中文说明](README.zh-CN.md) · [论文导读](docs/REVIEW.zh-CN.md) · [Model weights](https://github.com/bixenokow830-sudo/DS-SOD/releases/tag/guarded-v1) · [Training](TRAINING.md) · [Citation](CITATION.md)
 
-[Reproduction](#check-the-archived-scores) · [Model weights](https://github.com/bixenokow830-sudo/DS-SOD/releases/tag/guarded-v1) · [Training and ablations](TRAINING.md) · [MATLAB figures](reproduction/matlab/) · [Citation](CITATION.md)
+DS-SOD uses DeepSeek to locate salient objects in optical remote sensing images. A prompt-guided segmentation branch and a global saliency branch share a SAM 2.1 image encoder.
 
-DS-SOD adapts SAM2.1 to the boxes a multimodal large language model (MLLM) predicts for each image. During fine-tuning, DS-SOD replaces the entire simulated group with the same image’s predicted boxes with probability q. If no valid predicted group is available, it keeps the simulated group. Human masks provide pixel supervision. In the controlled experiment on EORSSD and ORSI-4199, a replacement probability of 0.5 improved Sα in all six matched-seed comparisons with simulation alone ([Table 5, p. 8](paper/DS-SOD_Chinese_Review.pdf#page=8)). Only 12.2% of the boxes in the matching pool were exchanged in the matched control, so the independent contribution of box co-occurrence remains uncertain ([Table 6, p. 9](paper/DS-SOD_Chinese_Review.pdf#page=9)).
+![DS-SOD training and inference, Figure 1](docs/assets/framework-zh.png)
 
-## Method overview
+[Figure 1 · Overview](paper/figures/fig01-framework.pdf) · [Figure 2 · Local refinement](paper/figures/fig02-adapter.pdf) · [Paper files](paper/README.md)
 
-![Figure 1. Image-matched prompt group replacement during training and four-view inference with bounded local correction](docs/assets/framework-zh.png)
+## What changes during training and inference
 
-*Figure 1 (p. 3).* EORSSD test image 1787 illustrates the training procedure only. The inference example uses ORSSD image 0071.
+**Training · replacing entire sets of box prompts.** When valid predicted boxes are available, the training procedure can replace all simulated boxes for an image in one draw. The full ground-truth mask still provides supervision. With a replacement probability of 0.5, further fine-tuning improved Sα over simulated boxes alone in all six matched comparisons. The mean gains were 0.000332 on ORSI-4199 and 0.002397 on EORSSD. When models were retrained from pretrained weights and evaluated after full refinement, the mean difference was −0.000310. [Table 4, p. 8](paper/DS-SOD_Chinese_Review.pdf#page=8)
 
-[Figure 1 · Pipeline](paper/figures/fig01-framework.pdf) · [Figure 2 · Group replacement, p. 4](paper/figures/fig02-group-replacement.pdf) · [Figure 3 · Final adapter, p. 5](paper/figures/fig03-adapter.pdf) · [600 dpi PNGs](docs/REVIEW.zh-CN.md#figures)
+**Inference · refining the saliency map.** The model aligns predictions from four views. It uses prompt locations, agreement between the two branches and variation across views to refine the map. For each image it can recover foreground, suppress background, refine a region or keep the map unchanged. Refinement improved Sα and reduced MAE relative to each of the nine retrained models’ own four-view mean. [Tables 5–6, pp. 9–10](paper/DS-SOD_Chinese_Review.pdf#page=9)
 
-At inference, the model fuses prompt and dense predictions for the original image and three flips, then aligns and averages the four maps. Box locations, agreement between branches and disagreement across views guide local changes. The final gate selects one candidate for the entire image or keeps the risk-gated map.
+## Main results
 
-## Direct decoding with identical prompts (Table 10)
-
-The three methods below use the same cached MLLM prompts on the same official test images. The tuned decoder uses the task-adapted SAM2.1 checkpoint. Guarded also uses dense fusion, four-view aggregation, and bounded local correction.
-
-| Official test set | Frozen SAM2.1 direct Sα ↑ | Tuned SAM2.1 direct Sα ↑ | DS-SOD Guarded Sα ↑ |
-|---|---:|---:|---:|
-| ORSSD | 0.780508 | 0.946212 | **0.950976** |
-| EORSSD | 0.769858 | 0.931172 | **0.936450** |
-| ORSI-4199 | 0.735119 | 0.890708 | **0.890949** |
-| Macro-average | 0.761828 | 0.922698 | **0.926125** |
-
-[Section 3.6, p. 10](paper/DS-SOD_Chinese_Review.pdf#page=10) describes the comparison. [Table 10, p. 11](paper/DS-SOD_Chinese_Review.pdf#page=11) reports MAE and dataset-level paired intervals for the Sα difference from frozen decoding. [Figure 6, p. 12](paper/DS-SOD_Chinese_Review.pdf#page=12) shows the example below.
-
-![ORSSD 0071 with cached boxes, frozen direct decoding, four-view mean, Guarded output, and reference mask](docs/assets/direct-decoding-orssd-0071.png)
-
-On this example, frozen direct decoding responds to a building inside a misplaced box. Guarded suppresses that response while retaining both salient objects. This example has the largest gain over the four-view mean on ORSSD. Most of the improvement occurred at the base fusion gate. The final step left the score unchanged. [Download seven examples](https://github.com/bixenokow830-sudo/DS-SOD/releases/download/manuscript-v1/DS-SOD-saliency-samples.zip) · [Representative cases across the score distribution](docs/assets/representative-predictions.png)
-
-## Guarded benchmark results (Table 4)
-
-| Official test set | Images | S-measure ↑ | Max F ↑ | Max E ↑ | MAE ↓ |
+| Official test set | Images | Sα ↑ | Max F ↑ | Max E ↑ | MAE ↓ |
 |---|---:|---:|---:|---:|---:|
 | ORSSD | 200 | 0.950976 | 0.921840 | 0.982609 | 0.008056 |
 | EORSSD | 600 | 0.936450 | 0.888060 | 0.968753 | 0.007169 |
 | ORSI-4199 | 2,199 | 0.890949 | 0.889743 | 0.955554 | 0.026770 |
 
-The shared **Guarded** configuration achieves a macro-average S-measure of **0.926125**. The published test prompt cache allows inference without API calls.
+Across 2,999 test records, the main model reached **0.926125 Sα** and **0.013998 MAE** with equal weight per dataset. Compared with the four-view mean, Sα rose by 0.002147 and MAE fell by 0.000315. Initial fusion accounted for most of the Sα gain. Local refinement further reduced MAE.
 
-[All eight metrics](reproduction/Table6_Verified.csv) correspond to [Table 4, p. 8](paper/DS-SOD_Chinese_Review.pdf#page=8). The CSV retains its historical filename. The macro-average gives equal weight to each dataset.
-
-## Where the gains come from
-
-| Cumulative inference stage | Macro Sα ↑ | Change from previous stage |
-|---|---:|---:|
-| Four-view mean | 0.923978 | — |
-| Base fusion gate | 0.925909 | +0.001930 |
-| Risk gate | 0.926096 | +0.000188 |
-| Guarded | 0.926125 | +0.000029 |
-
-Changes use unrounded scores. The full correction adds **0.002147** over the four-view mean (paired 95% CI [0.000907, 0.003699]). Most of the gain comes from base fusion. The last step alone has a paired interval of [−0.000015, 0.000073], which includes zero. [Tables 11–12 and Figure 7, p. 12](paper/DS-SOD_Chinese_Review.pdf#page=12) · [Paired estimates](reproduction/matlab/output/paired_ci.csv)
-
-In each dataset, mean Sα rose for images with multiple predicted boxes and fell for those with one. The groups contain 1,694 and 1,274 images respectively, with 31 images having no boxes. This post hoc comparison cannot establish that adding boxes improves performance. [Tables 13–14 and Figure 8, p. 13](paper/DS-SOD_Chinese_Review.pdf#page=13) · [Table 14 data](reproduction/box_groups.csv)
+The [eight metrics](reproduction/Table6_Verified.csv) for the main model appear in the `Guarded` rows. The filename predates [V25 Table 3, p. 7](paper/DS-SOD_Chinese_Review.pdf#page=7). [Table 5](paper/DS-SOD_Chinese_Review.pdf#page=9) compares fusion strategies under fixed prompts and segmentation weights.
 
 ## Check the archived scores
 
@@ -70,7 +38,7 @@ cd DS-SOD
 python reproduction/check.py
 ```
 
-The V2 manuscript and documentation are on `main`. Its code availability statement points to [590f0f3](https://github.com/bixenokow830-sudo/DS-SOD/tree/590f0f371011c5e3d5518f18152d1f9269b5e76d) for the experimental code and data. [manuscript-v1](https://github.com/bixenokow830-sudo/DS-SOD/releases/tag/manuscript-v1) preserves an earlier manuscript and code snapshot. Record the commit with `git rev-parse HEAD` for reproducibility.
+The paper cites [590f0f3](https://github.com/bixenokow830-sudo/DS-SOD/tree/590f0f371011c5e3d5518f18152d1f9269b5e76d) for inference code, cached prompts and archived scores. Use `main` for the V25 manuscript. Record the commit with `git rev-parse HEAD`. The audit covers the archived main benchmark. See [training coverage](TRAINING.md) for the scope of the original training scripts.
 
 The standard-library audit checks artifact digests, identifiers and split membership. It recomputes S and MAE from saved per-image scores and recomputes maximum and mean F and E from saved curves.
 
