@@ -1,4 +1,4 @@
-# DS-SOD｜遥感显著目标检测中的提示框整组替换与显著图修正
+# DS-SOD｜遥感显著目标检测的提示框替换与显著图修正
 
 [论文正文](paper/DS-SOD_Chinese_Review.pdf) · [主模型权重](https://github.com/bixenokow830-sudo/DS-SOD/releases/tag/guarded-v1) · [八项指标](reproduction/metrics.csv) · [训练说明](TRAINING.md) · [English](README.md)
 

@@ -1,8 +1,8 @@
 # DS-SOD
 
-**Replacing entire sets of box prompts and refining saliency maps for salient object detection in remote sensing images**
+**Replacing box prompts and refining saliency maps for salient object detection in remote sensing images**
 
-遥感显著目标检测中的提示框整组替换与显著图修正
+遥感显著目标检测的提示框替换与显著图修正
 
 [Paper](paper/DS-SOD_Chinese_Review.pdf) · [中文说明](README.zh-CN.md) · [Checkpoints](https://github.com/bixenokow830-sudo/DS-SOD/releases/tag/guarded-v1) · [Training](TRAINING.md) · [Reference metrics](reproduction/metrics.csv)
 
